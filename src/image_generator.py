@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from google import genai
+from google.genai import types
 
 KST = timezone(timedelta(hours=9))
 DEFAULT_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "").strip() or "gemini-nano-banana-3"
@@ -50,18 +51,25 @@ def _build_image_prompt(post_data: dict[str, Any]) -> str:
     )
 
 
-def _request_image(client: genai.Client, post_data: dict[str, Any]) -> Any:
-    """Interactions API로 16:9, 1K JPEG 이미지 1장을 요청합니다."""
-    return client.interactions.create(
+def _request_image(client: genai.Client, post_data: dict[str, Any]) -> tuple[bytes, str] | None:
+    """generate_content로 16:9 이미지 1장을 요청해 (바이트, MIME 타입)을 돌려줍니다.
+
+    참고: Interactions API는 한도 초과(429) 때 오류 없이 오래 재시도하는 경우가 있어,
+    즉시 원인을 알려주는 generate_content 방식을 사용합니다.
+    """
+    response = client.models.generate_content(
         model=DEFAULT_IMAGE_MODEL,
-        input=_build_image_prompt(post_data),
-        response_format={
-            "type": "image",
-            "aspect_ratio": "16:9",
-            "image_size": "1K",
-            "mime_type": "image/jpeg",
-        },
+        contents=_build_image_prompt(post_data),
+        config=types.GenerateContentConfig(
+            response_modalities=["IMAGE"],
+            image_config=types.ImageConfig(aspect_ratio="16:9", image_size="1K"),
+        ),
     )
+    for candidate in response.candidates or []:
+        for part in (candidate.content.parts if candidate.content else None) or []:
+            if part.inline_data and part.inline_data.data:
+                return part.inline_data.data, part.inline_data.mime_type or "image/png"
+    return None
 
 
 def _git(*args: str) -> str:
@@ -96,23 +104,22 @@ def generate_post_image(post_data: dict[str, Any]) -> dict[str, str] | None:
 
     try:
         print(f"[image] Gemini({DEFAULT_IMAGE_MODEL})로 대표 이미지 생성 중...")
-        client = genai.Client(api_key=api_key)
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=150_000))
         # 이미지 응답이 오지 않고 멈추는 경우를 막기 위한 하드 타임아웃 (Linux/macOS)
         previous = signal.signal(signal.SIGALRM, _on_timeout)
         signal.alarm(IMAGE_TIMEOUT_SECONDS)
         try:
-            interaction = _request_image(client, post_data)
+            result = _request_image(client, post_data)
         finally:
             signal.alarm(0)
             signal.signal(signal.SIGALRM, previous)
-        image = getattr(interaction, "output_image", None)
-        data = getattr(image, "data", None) if image is not None else None
-        if not data:
+        if not result:
             print("[image] 응답에 이미지가 없어 이미지 없이 진행합니다.")
             return None
-        raw = base64.b64decode(data)
+        raw, mime = result
+        if isinstance(raw, str):
+            raw = base64.b64decode(raw)
 
-        mime = str(getattr(image, "mime_type", "") or "image/jpeg")
         ext = ".png" if "png" in mime else ".jpg"
         now = datetime.now(KST)
         digest = hashlib.sha256(raw).hexdigest()[:8]
