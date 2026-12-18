@@ -1,6 +1,6 @@
 # 정부지원금·생활경제 Google Blogger 24/7 무료 자동화 패키지 (`auto-blog-blogger`)
 
-매일 오전 9시(KST)에 최신 **정부지원금·환급금·연말정산·카드혜택·금리** 뉴스를 수집하고, **Gemini API(`gemini-2.5-flash`)**로 한국어 SEO 블로그 글을 작성해 **Google Blogger(블로그스팟) API v3**로 자동 발행하는 무료 패키지입니다.
+매일 오전 9시(KST)에 최신 **정부지원금·환급금·연말정산·카드혜택·금리** 뉴스를 수집하고, **Gemini API(`gemini-3.5-flash-lite`)**로 한국어 SEO 블로그 글을 작성해 **Google Blogger(블로그스팟) API v3**로 자동 발행하는 무료 패키지입니다.
 
 - **중복 발행 방지**: `data/seen_urls.json`(최신 200개 유지)을 GitHub 저장소에 자동 기록합니다.
 - **초안 테스트 지원**: `BLOGGER_IS_DRAFT=true`로 설정하면 공개 전에 임시저장으로 먼저 확인할 수 있습니다.

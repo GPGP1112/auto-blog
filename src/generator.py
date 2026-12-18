@@ -1,4 +1,4 @@
-"""Gemini API(google-genai, gemini-2.5-flash)로 한국어 SEO 블로그 글을 생성하는 모듈입니다.
+"""Gemini API(google-genai, gemini-3.5-flash-lite)로 한국어 SEO 블로그 글을 생성하는 모듈입니다.
 
 초보자 안내:
 - Google AI Studio에서 발급받은 GEMINI_API_KEY 환경변수를 사용합니다.
@@ -20,7 +20,8 @@ from google.genai import types
 
 # 한국 표준시 (KST, UTC+9)
 KST = timezone(timedelta(hours=9))
-DEFAULT_MODEL = "gemini-2.5-flash"
+# 사용할 Gemini 모델 (환경변수 GEMINI_MODEL로 바꿀 수 있습니다)
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 
 # 쿠팡 파트너스 필수 대가성 고지 문구 (삭제하지 마세요)
 COUPANG_DISCLOSURE_TEXT = (

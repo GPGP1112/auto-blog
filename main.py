@@ -2,7 +2,7 @@
 
 실행 순서:
 1. collector: 구글 뉴스 RSS에서 아직 발행하지 않은 최신 기사 수집
-2. generator: Gemini API(gemini-2.5-flash)로 SEO 최적화 블로그 글 작성
+2. generator: Gemini API(gemini-3.5-flash-lite)로 SEO 최적화 블로그 글 작성
 3. publisher: Google Blogger API v3로 자동 발행 (또는 임시저장)
 4. collector: 발행 성공한 기사 URL을 data/seen_urls.json에 기록 (최대 200개 유지)
 """
