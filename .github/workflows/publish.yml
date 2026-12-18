@@ -42,8 +42,8 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          # 항상 임시보관(초안)으로 저장합니다. 공개 발행으로 바꾸려면 'false'로 수정하세요.
-          BLOGGER_IS_DRAFT: 'true'
+          # 바로 공개 발행합니다. 임시보관(초안)으로 되돌리려면 'true'로 수정하세요.
+          BLOGGER_IS_DRAFT: 'false'
           ADSENSE_CLIENT_ID: ${{ secrets.ADSENSE_CLIENT_ID }}
           ADSENSE_SLOT_ID: ${{ secrets.ADSENSE_SLOT_ID }}
           COUPANG_PARTNERS_LINK: ${{ secrets.COUPANG_PARTNERS_LINK }}

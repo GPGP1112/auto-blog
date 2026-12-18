@@ -79,7 +79,7 @@ python get_blogger_token.py
 | `GOOGLE_CLIENT_ID` | **필수** | 3단계에서 발급받은 OAuth 클라이언트 ID |
 | `GOOGLE_CLIENT_SECRET` | **필수** | 3단계에서 발급받은 OAuth 클라이언트 보안 비밀 |
 | `GOOGLE_REFRESH_TOKEN` | **필수** | 4단계에서 발급받은 Refresh Token |
-| `BLOGGER_IS_DRAFT` | 선택 | `true`면 초안 저장, 비워두거나 `false`면 즉시 공개 발행 |
+| `BLOGGER_IS_DRAFT` | 선택 | 워크플로에 `'false'`(즉시 공개 발행)로 고정되어 있습니다. 초안으로 되돌리려면 `publish.yml`에서 `'true'`로 바꾸세요. 공개 발행 글에는 빨간 이미지 프롬프트 상자가 들어가지 않습니다. |
 | `ADSENSE_CLIENT_ID` | 선택 | 수동 애드센스 사용 시 `ca-pub-...` 입력 |
 | `ADSENSE_SLOT_ID` | 선택 | 수동 애드센스 광고 슬롯 ID |
 | `COUPANG_PARTNERS_LINK` | 선택 | 쿠팡 파트너스 링크 (비워두면 키워드 검색 링크 자동 연결) |
@@ -91,7 +91,7 @@ python get_blogger_token.py
 
 ## 대표 이미지 (Gemini 앱에서 직접 만들기)
 
-- 매일 초안 맨 위에 **빨간 점선 상자**로 Gemini에 붙여넣을 한국어 이미지 프롬프트가 들어갑니다.
+- (초안 모드일 때만) 매일 초안 맨 위에 **빨간 점선 상자**로 Gemini에 붙여넣을 한국어 이미지 프롬프트가 들어갑니다.
 - 초안을 검토할 때: 프롬프트 복사 → [Gemini](https://gemini.google.com)에 붙여넣어 이미지 생성·다운로드 → **빨간 상자를 지우고** Blogger 편집기의 이미지 삽입 버튼으로 업로드 → 게시
 - ⚠️ 빨간 상자는 작성자용 메모입니다. 지우지 않고 게시하면 독자에게 그대로 보이니 꼭 삭제하세요.
 - (선택) API 자동 이미지 생성: 결제가 연결된 `GEMINI_API_KEY`가 있다면 워크플로의 `ENABLE_IMAGE`를 `'true'`로 바꾸면 Gemini 이미지 모델로 대표 이미지를 자동으로 넣습니다. (1K 기준 장당 약 $0.03, 이때는 빨간 상자가 생기지 않습니다.)

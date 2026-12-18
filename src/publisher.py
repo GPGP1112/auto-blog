@@ -87,7 +87,7 @@ def _build_image_prompt_box(post_data: dict[str, Any]) -> str:
     )
 
 
-def _compose_post_html(post_data: dict[str, Any]) -> str:
+def _compose_post_html(post_data: dict[str, Any], include_prompt_box: bool = True) -> str:
     """요약 박스, 애드센스 슬롯, 본문 HTML, 쿠팡 파트너스 블록, 출처 안내를 하나로 조립합니다."""
     summary = html.escape(str(post_data.get("summary", "")).strip())
     body_html = str(post_data.get("body_html", "")).strip()
@@ -113,7 +113,8 @@ def _compose_post_html(post_data: dict[str, Any]) -> str:
         )
 
     image_prompt = str(post_data.get("image_prompt", "")).strip()
-    if image_prompt and not image_url:
+    # 작성자 메모(빨간 상자)는 초안일 때만 넣습니다. 공개 발행 글에는 넣지 않습니다.
+    if image_prompt and not image_url and include_prompt_box:
         parts.append(_build_image_prompt_box(post_data))
 
     if summary:
@@ -167,7 +168,7 @@ def publish_post(post_data: dict[str, Any]) -> dict[str, Any]:
     is_draft = _parse_bool(os.getenv("BLOGGER_IS_DRAFT", "false"), default=False)
 
     title = str(post_data.get("title", "제목 없음")).strip()
-    content_html = _compose_post_html(post_data)
+    content_html = _compose_post_html(post_data, include_prompt_box=is_draft)
 
     # 해시태그를 Blogger 라벨로 매핑 (빈 값 및 중복 제거)
     raw_tags = post_data.get("hashtags", []) or []
