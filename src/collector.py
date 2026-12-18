@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
@@ -20,6 +21,15 @@ import feedparser
 # 중복 기록 파일의 기본 경로 및 최대 보관 개수
 DEFAULT_SEEN_URLS_PATH = Path("data/seen_urls.json")
 MAX_SEEN_URLS = 200
+
+# 비슷한 주제 중복 방지 설정
+# - 최근 TOPIC_COOLDOWN_DAYS일 안에 다룬 기사 제목과 비슷하면(유사도 SIMILARITY_THRESHOLD 이상) 건너뜁니다.
+# - 같은 사건을 언론사만 바꿔 여러 번 쓰는 것을 막기 위한 기능입니다.
+DEFAULT_SEEN_TITLES_PATH = Path("data/seen_titles.json")
+TOPIC_COOLDOWN_DAYS = 7
+SIMILARITY_THRESHOLD = 0.35
+MAX_SEEN_TITLES = 100
+KST = timezone(timedelta(hours=9))
 
 
 def _build_google_news_rss_url(query: str) -> str:
@@ -56,6 +66,64 @@ def _clean_html(raw_text: str) -> str:
     without_tags = re.sub(r"<[^>]+>", " ", unescaped)
     normalized = re.sub(r"\s+", " ", without_tags).strip()
     return normalized
+
+
+def _normalize_title(title: str) -> str:
+    """언론사 이름, [특징주]·(종합) 같은 꼬리표, 문장부호를 지워 비교용 제목을 만듭니다."""
+    text = re.sub(r"\s+-\s+[^-]+$", "", title)
+    text = re.sub(r"\[[^\]]*\]|\([^)]*\)|【[^】]*】", " ", text)
+    text = re.sub(r"[^0-9A-Za-z가-힣]+", "", text)
+    return text
+
+
+def _bigrams(title: str) -> set[str]:
+    text = _normalize_title(title)
+    return {text[i : i + 2] for i in range(len(text) - 1)}
+
+
+def title_similarity(a: str, b: str) -> float:
+    """두 기사 제목이 얼마나 겹치는지 0~1 사이 점수로 계산합니다. (글자 2개 단위 비교)"""
+    grams_a, grams_b = _bigrams(a), _bigrams(b)
+    if not grams_a or not grams_b:
+        return 0.0
+    return len(grams_a & grams_b) / min(len(grams_a), len(grams_b))
+
+
+def load_recent_titles(
+    seen_titles_path: Path = DEFAULT_SEEN_TITLES_PATH,
+    cooldown_days: int = TOPIC_COOLDOWN_DAYS,
+) -> list[dict[str, str]]:
+    """최근 cooldown_days일 안에 다룬 기사 제목 목록을 읽어옵니다."""
+    if not seen_titles_path.exists():
+        return []
+    try:
+        data = json.loads(seen_titles_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"[collector] seen_titles.json 읽기 오류(빈 목록으로 초기화): {exc}")
+        return []
+    if not isinstance(data, list):
+        return []
+    cutoff = (datetime.now(KST) - timedelta(days=cooldown_days)).strftime("%Y-%m-%d")
+    return [
+        {"title": str(item["title"]), "date": str(item["date"])}
+        for item in data
+        if isinstance(item, dict) and item.get("title") and str(item.get("date", "")) >= cutoff
+    ]
+
+
+def mark_title_as_seen(
+    title: str,
+    seen_titles_path: Path = DEFAULT_SEEN_TITLES_PATH,
+) -> None:
+    """발행한 기사 제목을 오늘 날짜와 함께 seen_titles.json에 기록합니다."""
+    items = load_recent_titles(seen_titles_path)
+    if title:
+        items.append({"title": title, "date": datetime.now(KST).strftime("%Y-%m-%d")})
+    seen_titles_path.parent.mkdir(parents=True, exist_ok=True)
+    seen_titles_path.write_text(
+        json.dumps(items[-MAX_SEEN_TITLES:], ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def load_seen_urls(seen_urls_path: Path = DEFAULT_SEEN_URLS_PATH) -> list[str]:
@@ -108,7 +176,9 @@ def collect_news(
 ) -> list[dict[str, Any]]:
     """RSS 피드에서 아직 발행하지 않은 최신 기사 목록을 수집합니다."""
     seen_urls = set(load_seen_urls(seen_urls_path))
+    recent_titles = [item["title"] for item in load_recent_titles()]
     collected: list[dict[str, Any]] = []
+    skipped_similar = 0
     batch_urls: set[str] = set()
 
     for feed_info in RSS_FEEDS:
@@ -128,6 +198,17 @@ def collect_news(
             if not link or not title:
                 continue
             if link in seen_urls or link in batch_urls:
+                continue
+
+            # 최근에 다룬 주제와 비슷한 기사는 건너뜁니다.
+            similar_to = next(
+                (old for old in recent_titles if title_similarity(title, old) >= SIMILARITY_THRESHOLD),
+                None,
+            )
+            if similar_to:
+                skipped_similar += 1
+                if skipped_similar <= 5:
+                    print(f"[collector] 비슷한 주제라 건너뜀: {title[:40]} ≈ {similar_to[:40]}")
                 continue
 
             summary = _clean_html(
@@ -154,8 +235,10 @@ def collect_news(
             batch_urls.add(link)
 
             if len(collected) >= max_items:
+                print(f"[collector] 비슷한 주제로 건너뛴 기사: {skipped_similar}건")
                 print(f"[collector] 신규 기사 {len(collected)}건 수집 완료")
                 return collected
 
+    print(f"[collector] 비슷한 주제로 건너뛴 기사: {skipped_similar}건")
     print(f"[collector] 신규 기사 {len(collected)}건 수집 완료")
     return collected
