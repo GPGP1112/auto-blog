@@ -35,6 +35,8 @@ jobs:
         env:
           # 로그를 즉시 출력합니다.
           PYTHONUNBUFFERED: '1'
+          # API 자동 이미지 생성 끄기 (초안에 Gemini용 이미지 프롬프트를 대신 넣습니다)
+          ENABLE_IMAGE: 'false'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}

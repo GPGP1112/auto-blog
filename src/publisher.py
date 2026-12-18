@@ -63,6 +63,30 @@ def _build_blogger_service():
     return build("blogger", "v3", credentials=credentials, cache_discovery=False)
 
 
+def _build_image_prompt_box(post_data: dict[str, Any]) -> str:
+    """작성자용 'Gemini 이미지 프롬프트' 안내 상자를 만듭니다. (공개 전 삭제용)"""
+    scene = str(post_data.get("image_prompt", "")).strip()
+    title = str(post_data.get("title", "")).strip()
+    prompt = (
+        f"생활경제 블로그 글 「{title}」의 대표 이미지를 만들어 줘. "
+        f"장면: {scene} "
+        "스타일: 부드러운 파스텔 톤의 깔끔한 플랫 일러스트, 따뜻하고 신뢰감 있는 분위기. "
+        "가로 16:9 비율. 이미지 안에 글자, 숫자, 로고, 워터마크, 실존 인물은 넣지 마."
+    )
+    return (
+        '<div style="border:3px dashed #dc2626;background:#fef2f2;padding:16px 18px;'
+        'border-radius:10px;margin:0 0 24px;line-height:1.6;color:#1f2937;">'
+        '<p style="margin:0 0 8px;font-weight:700;color:#b91c1c;">'
+        "✋ [작성자 메모] 공개 전에 이 빨간 상자를 지우고, 그 자리에 대표 이미지를 넣으세요.</p>"
+        '<p style="margin:0 0 8px;font-size:14px;">'
+        "① 아래 프롬프트를 복사해 Gemini(gemini.google.com)에 붙여넣기 → "
+        "② 이미지 다운로드 → ③ 이 상자를 지우고 편집기의 <strong>이미지 삽입</strong> 버튼으로 업로드</p>"
+        '<p style="margin:0;padding:10px 12px;background:#ffffff;border:1px solid #fecaca;'
+        f'border-radius:6px;font-size:15px;">{html.escape(prompt)}</p>'
+        "</div>"
+    )
+
+
 def _compose_post_html(post_data: dict[str, Any]) -> str:
     """요약 박스, 애드센스 슬롯, 본문 HTML, 쿠팡 파트너스 블록, 출처 안내를 하나로 조립합니다."""
     summary = html.escape(str(post_data.get("summary", "")).strip())
@@ -87,6 +111,10 @@ def _compose_post_html(post_data: dict[str, Any]) -> str:
             f'<p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">AI로 생성한 이미지입니다.</p>'
             f"</div>"
         )
+
+    image_prompt = str(post_data.get("image_prompt", "")).strip()
+    if image_prompt and not image_url:
+        parts.append(_build_image_prompt_box(post_data))
 
     if summary:
         parts.append(
