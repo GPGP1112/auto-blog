@@ -11,15 +11,19 @@ from __future__ import annotations
 import html
 import json
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote_plus
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 # 한국 표준시 (KST, UTC+9)
 KST = timezone(timedelta(hours=9))
+# 다시 시도할 일시적 오류 코드 (요청 과다, 서버 오류, 과부하, 시간 초과)
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 # 사용할 Gemini 모델 (환경변수 GEMINI_MODEL로 바꿀 수 있습니다)
 DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 
@@ -163,15 +167,27 @@ def generate_post(article: dict[str, Any]) -> dict[str, Any]:
 
     print(f"[generator] Gemini({DEFAULT_MODEL})로 글 생성 중: {article.get('title', '')}")
 
-    response = client.models.generate_content(
-        model=DEFAULT_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            temperature=0.7,
-            response_mime_type="application/json",
-            response_schema=_build_response_schema(),
-        ),
-    )
+    # 서버 과부하(503) 등 일시적 오류는 30초 → 60초 → 120초 간격으로 최대 4번까지 다시 시도합니다.
+    retry_waits = [30, 60, 120]
+    for attempt in range(len(retry_waits) + 1):
+        try:
+            response = client.models.generate_content(
+                model=DEFAULT_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0.7,
+                    response_mime_type="application/json",
+                    response_schema=_build_response_schema(),
+                ),
+            )
+            break
+        except genai_errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            if code not in RETRYABLE_STATUS or attempt == len(retry_waits):
+                raise
+            wait = retry_waits[attempt]
+            print(f"[generator] 일시적 오류({code}), {wait}초 후 다시 시도합니다... ({attempt + 1}/{len(retry_waits)})")
+            time.sleep(wait)
 
     raw_text = (response.text or "").strip()
     if not raw_text:
