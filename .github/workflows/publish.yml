@@ -13,6 +13,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # 무언가 멈춰도 20분 뒤 자동 종료합니다.
+    timeout-minutes: 20
 
     steps:
       - name: 저장소 코드 체크아웃
@@ -31,6 +33,8 @@ jobs:
 
       - name: 뉴스 수집·글 생성·Blogger 자동 발행 실행
         env:
+          # 로그를 즉시 출력합니다.
+          PYTHONUNBUFFERED: '1'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}

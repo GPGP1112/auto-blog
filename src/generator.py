@@ -157,7 +157,8 @@ def generate_post(article: dict[str, Any]) -> dict[str, Any]:
             ".env 파일 또는 GitHub Secrets에 API 키를 등록해 주세요."
         )
 
-    client = genai.Client(api_key=api_key)
+    # 응답이 오지 않고 멈추지 않도록 2분 타임아웃을 둡니다. (단위: 밀리초)
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=120_000))
     prompt = _build_prompt(article)
 
     print(f"[generator] Gemini({DEFAULT_MODEL})로 글 생성 중: {article.get('title', '')}")
