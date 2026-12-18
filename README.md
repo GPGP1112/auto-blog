@@ -89,6 +89,16 @@ python get_blogger_token.py
 
 ---
 
+## AI 대표 이미지 (선택, 유료)
+
+- 글마다 Gemini 이미지 모델(기본 `gemini-nano-banana-3`, 16:9, 1K)로 대표 일러스트 1장을 만들어 글 맨 위에 넣습니다.
+- 이미지 모델은 **무료 등급이 없어** `GEMINI_API_KEY`의 프로젝트에 결제가 연결되어 있어야 합니다. (1K 기준 장당 약 $0.03)
+- 이미지는 저장소 `images/` 폴더에 커밋되고, 커밋에 고정된 `raw.githubusercontent.com` 주소로 본문에 들어갑니다.
+- 이미지 생성이 실패해도 글은 이미지 없이 정상 저장됩니다.
+- 끄려면 워크플로 env에 `ENABLE_IMAGE: 'false'`를, 모델을 바꾸려면 `GEMINI_IMAGE_MODEL`을 지정하세요.
+
+---
+
 ## AdSense & 쿠팡 파트너스 안내
 
 - **Blogger 기본 애드센스 탭 vs 수동 광고 슬롯**:

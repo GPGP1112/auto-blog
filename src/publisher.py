@@ -76,6 +76,18 @@ def _compose_post_html(post_data: dict[str, Any]) -> str:
 
     parts: list[str] = []
 
+    image_url = str(post_data.get("image_url", "")).strip()
+    if image_url:
+        safe_img = html.escape(image_url, quote=True)
+        safe_alt = html.escape(str(post_data.get("image_alt", "")).strip(), quote=True)
+        parts.append(
+            f'<div style="margin:0 0 20px;text-align:center;">'
+            f'<img src="{safe_img}" alt="{safe_alt}" '
+            f'style="width:100%;max-width:960px;height:auto;border-radius:10px;" />'
+            f'<p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">AI로 생성한 이미지입니다.</p>'
+            f"</div>"
+        )
+
     if summary:
         parts.append(
             f'<div style="background:#eef4fa;border-left:4px solid #0f4c81;'

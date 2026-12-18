@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 
 from src.collector import collect_news, mark_url_as_seen
 from src.generator import generate_post
+from src.image_generator import generate_post_image
 from src.publisher import publish_post
 
 
@@ -37,6 +38,12 @@ def run() -> int:
     # 2단계: Gemini API로 한국어 SEO 블로그 글 생성
     post_data = generate_post(selected_article)
     print(f"[main] 생성된 블로그 제목: {post_data['title']}")
+
+    # 2-1단계: 대표 이미지 생성 (실패해도 이미지 없이 계속 진행)
+    image = generate_post_image(post_data)
+    if image:
+        post_data["image_url"] = image["url"]
+        post_data["image_alt"] = image["alt"]
 
     # 3단계: Google Blogger API v3로 글 발행
     result = publish_post(post_data)

@@ -109,6 +109,7 @@ def _build_prompt(article: dict[str, Any]) -> str:
 6. `summary`는 글 상단 요약 및 검색 설명에 표시될 100~150자 핵심 요약문으로 작성하세요.
 7. `hashtags`는 `#` 기호 없이 핵심 검색어 5~7개를 문자열 배열로 작성하세요. (Google Blogger 라벨로 등록됩니다.)
 8. `coupang_keyword`는 글의 생활경제·절약 맥락과 자연스럽게 이어지는 실용적인 한국어 상품 검색어 1개(예: "가계부 노트", "서류정리 파일", "절전 멀티탭", "카드지갑")를 제시하세요.
+9. `image_prompt`는 글 주제를 상징하는 대표 일러스트 장면을 영어 1~2문장으로 묘사하세요. 글자, 숫자, 로고, 실존 인물은 넣지 마세요.
 """.strip()
 
 
@@ -138,6 +139,10 @@ def _build_response_schema() -> types.Schema:
             "coupang_keyword": types.Schema(
                 type=types.Type.STRING,
                 description="글 내용과 어울리는 쿠팡 생활경제 상품 검색 키워드 1개",
+            ),
+            "image_prompt": types.Schema(
+                type=types.Type.STRING,
+                description="대표 이미지용 영어 장면 묘사 1~2문장 (글자·로고·실존 인물 없이)",
             ),
         },
     )
@@ -189,6 +194,7 @@ def generate_post(article: dict[str, Any]) -> dict[str, Any]:
         "body_html": str(parsed["body_html"]).strip(),
         "hashtags": hashtags,
         "coupang_keyword": coupang_keyword,
+        "image_prompt": str(parsed.get("image_prompt", "")).strip(),
         "category": str(article.get("category", "정부지원금·생활경제")).strip(),
         "source_title": str(article.get("title", "")).strip(),
         "source_name": str(article.get("source", "구글 뉴스")).strip(),
