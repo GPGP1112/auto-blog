@@ -1,4 +1,4 @@
-name: Daily Auto Blog Publish
+name: Daily Blogger Auto Publish
 
 on:
   schedule:
@@ -29,24 +29,28 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 자동 블로그 글 수집·생성·발행 실행
+      - name: 뉴스 수집·글 생성·Blogger 자동 발행 실행
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SITE_URL: ${{ secrets.SITE_URL }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          BLOGGER_IS_DRAFT: ${{ secrets.BLOGGER_IS_DRAFT }}
           ADSENSE_CLIENT_ID: ${{ secrets.ADSENSE_CLIENT_ID }}
           ADSENSE_SLOT_ID: ${{ secrets.ADSENSE_SLOT_ID }}
           COUPANG_PARTNERS_LINK: ${{ secrets.COUPANG_PARTNERS_LINK }}
         run: python main.py
 
-      - name: 변경된 docs/ 및 data/ 자동 커밋 및 푸시
+      - name: 변경된 data/seen_urls.json 자동 커밋 및 푸시
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/ data/
+          git add data/
           if git diff --staged --quiet; then
-            echo "변경된 파일이 없어 커밋을 건너뜁니다."
+            echo "변경된 data/seen_urls.json이 없어 커밋을 건너뜁니다."
           else
             KST_DATE=$(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST')
-            git commit -m "chore: auto publish blog post (${KST_DATE})"
+            git commit -m "chore: update seen urls (${KST_DATE})"
             git push
           fi

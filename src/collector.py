@@ -79,9 +79,7 @@ def save_seen_urls(
     max_items: int = MAX_SEEN_URLS,
 ) -> list[str]:
     """중복 방지 URL 목록을 저장합니다. 최신 순서를 유지하며 최대 200개까지만 보관합니다."""
-    # 순서를 유지하면서 중복 제거
     deduped = list(dict.fromkeys(urls))
-    # 최대 개수를 넘으면 오래된 앞쪽 항목을 버리고 최근 항목만 유지
     trimmed = deduped[-max_items:]
 
     seen_urls_path.parent.mkdir(parents=True, exist_ok=True)
@@ -108,15 +106,7 @@ def collect_news(
     max_items: int = 5,
     seen_urls_path: Path = DEFAULT_SEEN_URLS_PATH,
 ) -> list[dict[str, Any]]:
-    """RSS 피드에서 아직 발행하지 않은 최신 기사 목록을 수집합니다.
-
-    Args:
-        max_items: 반환할 최대 신규 기사 개수 (기본 5건)
-        seen_urls_path: 중복 체크용 JSON 파일 경로
-
-    Returns:
-        기사 정보 딕셔너리 리스트 (title, link, summary, published, source, category)
-    """
+    """RSS 피드에서 아직 발행하지 않은 최신 기사 목록을 수집합니다."""
     seen_urls = set(load_seen_urls(seen_urls_path))
     collected: list[dict[str, Any]] = []
     batch_urls: set[str] = set()
@@ -135,7 +125,6 @@ def collect_news(
             link = str(entry.get("link", "")).strip()
             title = _clean_html(str(entry.get("title", "")))
 
-            # 필수 정보가 없거나 이미 다룬 URL이면 건너뜁니다.
             if not link or not title:
                 continue
             if link in seen_urls or link in batch_urls:
