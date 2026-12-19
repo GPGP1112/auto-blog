@@ -14,7 +14,6 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import quote_plus
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -62,16 +61,16 @@ def _get_adsense_block() -> str:
 def _get_coupang_block(keyword: str) -> str:
     """쿠팡 파트너스 추천 박스와 필수 고지 문구 HTML을 반환합니다.
 
-    COUPANG_PARTNERS_LINK 환경변수가 있으면 해당 링크를 사용하고,
-    비어 있으면 글 주제에 맞는 쿠팡 검색 결과 링크로 자동 연결합니다.
+    COUPANG_PARTNERS_LINK 환경변수가 있을 때만 추천 박스를 넣습니다.
+    비어 있으면 빈 문자열을 반환해 글에서 쿠팡 칸을 뺍니다.
+    (파트너스 링크가 없는데 "수수료를 제공받습니다" 고지를 붙이면 사실과 달라지기 때문입니다.)
     """
     clean_keyword = (keyword or "생활 절약 아이템").strip()
     partners_link = os.getenv("COUPANG_PARTNERS_LINK", "").strip()
 
-    if partners_link:
-        target_url = partners_link
-    else:
-        target_url = f"https://www.coupang.com/np/search?q={quote_plus(clean_keyword)}"
+    if not partners_link:
+        return ""
+    target_url = partners_link
 
     safe_url = html.escape(target_url, quote=True)
     safe_keyword = html.escape(clean_keyword)

@@ -82,7 +82,7 @@ python get_blogger_token.py
 | `BLOGGER_IS_DRAFT` | 선택 | 워크플로에 `'false'`(즉시 공개 발행)로 고정되어 있습니다. 초안으로 되돌리려면 `publish.yml`에서 `'true'`로 바꾸세요. 공개 발행 글에는 빨간 이미지 프롬프트 상자가 들어가지 않습니다. |
 | `ADSENSE_CLIENT_ID` | 선택 | 수동 애드센스 사용 시 `ca-pub-...` 입력 |
 | `ADSENSE_SLOT_ID` | 선택 | 수동 애드센스 광고 슬롯 ID |
-| `COUPANG_PARTNERS_LINK` | 선택 | 쿠팡 파트너스 링크 (비워두면 키워드 검색 링크 자동 연결) |
+| `COUPANG_PARTNERS_LINK` | 선택 | 쿠팡 파트너스 링크 (비워두면 글에 쿠팡 칸을 넣지 않음) |
 
 4. 저장소 **Settings → Actions → General → Workflow permissions**에서 **Read and write permissions**를 선택하고 **Save**합니다. (그래야 `data/seen_urls.json`을 저장해 중복 발행을 막을 수 있습니다.)
 5. **Actions** 탭 → **Daily Blogger Auto Publish** → **Run workflow**를 클릭해 첫 발행을 테스트합니다. 초록색 체크가 뜨면 Blogger 관리자 화면과 로그의 발행 URL에서 글을 확인하세요!
@@ -104,7 +104,7 @@ python get_blogger_token.py
   - 초보자는 Blogger 관리자 화면의 **수익(Earnings)** 탭에서 애드센스를 직접 연결하는 것이 가장 간편합니다. 이 경우 `ADSENSE_CLIENT_ID` / `ADSENSE_SLOT_ID`는 비워두세요.
   - 본문 상·하단에 수동 반응형 광고를 직접 넣고 싶을 때만 두 값을 GitHub Secrets에 입력하면 됩니다.
 - **쿠팡 파트너스**:
-  - [쿠팡 파트너스](https://partners.coupang.com/) 링크를 `COUPANG_PARTNERS_LINK`에 입력하면 모든 글 하단의 추천 버튼에 자동 연결됩니다.
+  - [쿠팡 파트너스](https://partners.coupang.com/) 링크를 `COUPANG_PARTNERS_LINK`에 입력하면 모든 글 하단에 추천 박스가 들어갑니다. 비워두면 추천 박스와 고지 문구 모두 넣지 않습니다.
   - 공정거래위원회 필수 대가성 고지 문구(*"이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."*)는 코드에 기본 포함되어 있습니다.
 
 ---
