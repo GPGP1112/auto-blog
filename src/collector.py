@@ -11,6 +11,8 @@ from __future__ import annotations
 import html
 import json
 import re
+import socket
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -30,6 +32,10 @@ TOPIC_COOLDOWN_DAYS = 7
 SIMILARITY_THRESHOLD = 0.35
 MAX_SEEN_TITLES = 100
 KST = timezone(timedelta(hours=9))
+
+# RSS를 읽지 못했을 때 다시 시도하기 전 기다리는 시간(초). 처음 1회 + 재시도 3회입니다.
+FEED_RETRY_WAITS = [30, 60, 120]
+FEED_TIMEOUT_SECONDS = 30
 
 
 def _build_google_news_rss_url(query: str) -> str:
@@ -170,15 +176,49 @@ def mark_url_as_seen(
     return save_seen_urls(seen_urls, seen_urls_path=seen_urls_path, max_items=max_items)
 
 
+def _fetch_feed(category: str, feed_url: str) -> Any | None:
+    """RSS 피드를 읽습니다. 실패하면 기다렸다가 재시도하고, 끝까지 실패하면 None을 반환합니다."""
+    attempts = len(FEED_RETRY_WAITS) + 1
+    for attempt in range(1, attempts + 1):
+        previous_timeout = socket.getdefaulttimeout()
+        socket.setdefaulttimeout(FEED_TIMEOUT_SECONDS)
+        try:
+            parsed = feedparser.parse(feed_url)
+            # 기사가 있거나, 기사가 0건이어도 정상적인 RSS 문서면 성공으로 봅니다.
+            if parsed.entries or (parsed.get("version") and not parsed.get("bozo")):
+                return parsed
+            reason = (
+                f"HTTP {parsed.get('status', '?')}, "
+                f"{parsed.get('headers', {}).get('content-type', '형식 알 수 없음')}, "
+                f"{parsed.get('bozo_exception', 'RSS 형식이 아님')}"
+            )
+        except Exception as exc:  # 네트워크 오류 종류와 관계없이 재시도
+            reason = f"{type(exc).__name__}: {exc}"
+        finally:
+            socket.setdefaulttimeout(previous_timeout)
+
+        print(f"[collector] 피드 읽기 실패 ({category}, {attempt}/{attempts}회): {reason}")
+        if attempt < attempts:
+            wait = FEED_RETRY_WAITS[attempt - 1]
+            print(f"[collector] {wait}초 뒤 다시 시도합니다.")
+            time.sleep(wait)
+    return None
+
+
 def collect_news(
     max_items: int = 5,
     seen_urls_path: Path = DEFAULT_SEEN_URLS_PATH,
 ) -> list[dict[str, Any]]:
-    """RSS 피드에서 아직 발행하지 않은 최신 기사 목록을 수집합니다."""
+    """RSS 피드에서 아직 발행하지 않은 최신 기사 목록을 수집합니다.
+
+    Raises:
+        RuntimeError: 읽지 못한 피드가 있고 새 기사를 하나도 찾지 못한 경우
+    """
     seen_urls = set(load_seen_urls(seen_urls_path))
     recent_titles = [item["title"] for item in load_recent_titles()]
     collected: list[dict[str, Any]] = []
     skipped_similar = 0
+    failed_feeds: list[str] = []
     batch_urls: set[str] = set()
 
     for feed_info in RSS_FEEDS:
@@ -186,9 +226,9 @@ def collect_news(
         feed_url = feed_info["url"]
         print(f"[collector] RSS 수집 중: {category}")
 
-        parsed = feedparser.parse(feed_url)
-        if getattr(parsed, "bozo", False) and not parsed.entries:
-            print(f"[collector] 피드 파싱 경고 ({category}): {parsed.bozo_exception}")
+        parsed = _fetch_feed(category, feed_url)
+        if parsed is None:
+            failed_feeds.append(category)
             continue
 
         for entry in parsed.entries:
@@ -241,4 +281,6 @@ def collect_news(
 
     print(f"[collector] 비슷한 주제로 건너뛴 기사: {skipped_similar}건")
     print(f"[collector] 신규 기사 {len(collected)}건 수집 완료")
+    if failed_feeds and not collected:
+        raise RuntimeError(f"뉴스 목록을 읽지 못했습니다: {', '.join(failed_feeds)}")
     return collected
