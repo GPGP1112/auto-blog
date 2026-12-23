@@ -17,6 +17,7 @@ from src.collector import collect_news, mark_title_as_seen, mark_url_as_seen
 from src.generator import generate_post
 from src.image_generator import generate_post_image
 from src.publisher import publish_post
+from src.editorial_gate import apply_gate, record_review_draft
 
 
 def run() -> int:
@@ -37,6 +38,9 @@ def run() -> int:
 
     # 2단계: Gemini API로 한국어 SEO 블로그 글 생성
     post_data = generate_post(selected_article)
+    requires_draft, review_reason = apply_gate(selected_article, post_data)
+    if requires_draft:
+        print(f"[main] 검토 초안 강제: {review_reason}")
     print(f"[main] 생성된 블로그 제목: {post_data['title']}")
 
     # 2-1단계: 대표 이미지 생성 (실패해도 이미지 없이 계속 진행)
@@ -46,11 +50,14 @@ def run() -> int:
         post_data["image_alt"] = image["alt"]
 
     # 3단계: Google Blogger API v3로 글 발행
-    result = publish_post(post_data)
+    result = publish_post(post_data, force_draft=requires_draft)
 
     # 4단계: 발행 성공 후 중복 방지 목록에 URL 저장
     mark_url_as_seen(selected_article["link"])
     mark_title_as_seen(selected_article["title"])
+
+    if requires_draft:
+        record_review_draft(selected_article, result, review_reason)
 
     status = "초안 저장" if result.get("is_draft") else "공개 발행"
     print(f"=== {status} 완료: {result.get('url') or result.get('id')} ===")
