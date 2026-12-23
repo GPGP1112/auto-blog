@@ -158,14 +158,14 @@ def _compose_post_html(post_data: dict[str, Any], include_prompt_box: bool = Tru
     return "\n\n".join(parts)
 
 
-def publish_post(post_data: dict[str, Any]) -> dict[str, Any]:
+def publish_post(post_data: dict[str, Any], *, force_draft: bool = False) -> dict[str, Any]:
     """생성된 포스트 데이터를 Google Blogger API v3로 발행합니다.
 
     Returns:
         API가 반환한 포스트 정보 (id, title, url, is_draft)
     """
     blog_id = _get_required_env("BLOGGER_BLOG_ID")
-    is_draft = _parse_bool(os.getenv("BLOGGER_IS_DRAFT", "false"), default=False)
+    is_draft = force_draft or _parse_bool(os.getenv("BLOGGER_IS_DRAFT", "false"), default=False)
 
     title = str(post_data.get("title", "제목 없음")).strip()
     content_html = _compose_post_html(post_data, include_prompt_box=is_draft)
